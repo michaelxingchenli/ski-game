@@ -112,7 +112,7 @@
   - **Property 11: Coin Scoring**
   - **Validates: Requirements 4.3**
 
-- [ ] 8. Implement scoring system
+- [x] 8. Implement scoring system
   - Create ScoringSystem class to track distance, flips, and coins
   - Add real-time score calculation with point values for each action
   - Implement distance tracking based on player movement
