@@ -12,7 +12,7 @@
   - **Property 1: Jump Input Response**
   - **Validates: Requirements 1.1**
 
-- [ ] 2. Implement core physics engine and math utilities
+- [x] 2. Implement core physics engine and math utilities
   - Create Vector2 class for position and velocity calculations
   - Implement PhysicsEngine with gravity, collision detection, and trajectory calculation
   - Add utility functions for slope calculations and terrain following
@@ -27,7 +27,7 @@
   - **Property 16: Terrain Following**
   - **Validates: Requirements 7.3**
 
-- [ ] 3. Create input management system
+- [x] 3. Create input management system
   - Implement InputManager class for unified touch/keyboard/mouse handling
   - Add gesture recognition for tap vs long press detection
   - Create input event system with callbacks for game actions

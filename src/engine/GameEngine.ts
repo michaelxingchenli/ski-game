@@ -1,9 +1,12 @@
+import { InputManager, InputCallbacks } from './InputManager';
+
 /**
  * Core game engine that manages the main game loop and coordinates all subsystems
  */
 export class GameEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
+  protected inputManager: InputManager;
   private isRunning: boolean = false;
   private lastTime: number = 0;
   private targetFPS: number = 60;
@@ -20,6 +23,10 @@ export class GameEngine {
     
     // Set up canvas properties
     this.setupCanvas();
+    
+    // Initialize input manager
+    this.inputManager = new InputManager(canvas);
+    this.setupInputCallbacks();
   }
 
   private setupCanvas(): void {
@@ -58,6 +65,14 @@ export class GameEngine {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
     }
+  }
+
+  /**
+   * Clean up resources and event listeners
+   */
+  public destroy(): void {
+    this.stop();
+    this.inputManager.destroy();
   }
 
   /**
@@ -125,5 +140,47 @@ export class GameEngine {
    */
   public resize(): void {
     this.setupCanvas();
+  }
+
+  /**
+   * Set up input callbacks - to be overridden by game implementations
+   */
+  protected setupInputCallbacks(): void {
+    // Base implementation - override in subclasses
+    const callbacks: InputCallbacks = {
+      onJump: () => this.onJump(),
+      onFlipStart: () => this.onFlipStart(),
+      onFlipEnd: () => this.onFlipEnd()
+    };
+    
+    this.inputManager.setCallbacks(callbacks);
+  }
+
+  /**
+   * Handle jump input - to be overridden by game implementations
+   */
+  protected onJump(): void {
+    // Base implementation - override in subclasses
+  }
+
+  /**
+   * Handle flip start input - to be overridden by game implementations
+   */
+  protected onFlipStart(): void {
+    // Base implementation - override in subclasses
+  }
+
+  /**
+   * Handle flip end input - to be overridden by game implementations
+   */
+  protected onFlipEnd(): void {
+    // Base implementation - override in subclasses
+  }
+
+  /**
+   * Get the input manager
+   */
+  public getInputManager(): InputManager {
+    return this.inputManager;
   }
 }

@@ -5,6 +5,10 @@ import { GameEngine } from './engine/GameEngine';
  */
 class SkiGame extends GameEngine {
   private frameCount: number = 0;
+  private jumpCount: number = 0;
+  private flipCount: number = 0;
+  private isFlipping: boolean = false;
+  private lastAction: string = 'None';
 
   constructor(canvas: HTMLCanvasElement) {
     super(canvas);
@@ -13,6 +17,27 @@ class SkiGame extends GameEngine {
   protected update(_deltaTime: number): void {
     // Basic update logic - will be expanded in future tasks
     this.frameCount++;
+  }
+
+  protected onJump(): void {
+    this.jumpCount++;
+    this.lastAction = 'Jump';
+    console.log('Jump action triggered!');
+  }
+
+  protected onFlipStart(): void {
+    this.isFlipping = true;
+    this.lastAction = 'Flip Start';
+    console.log('Flip started!');
+  }
+
+  protected onFlipEnd(): void {
+    if (this.isFlipping) {
+      this.flipCount++;
+      this.isFlipping = false;
+      this.lastAction = 'Flip End';
+      console.log('Flip completed!');
+    }
   }
 
   protected render(): void {
@@ -32,14 +57,26 @@ class SkiGame extends GameEngine {
     ctx.fillStyle = '#333';
     ctx.font = '24px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('Downhill Ski Game', canvas.width / 2, canvas.height / 2 - 50);
+    ctx.fillText('Downhill Ski Game', canvas.width / 2, canvas.height / 2 - 80);
     
     ctx.font = '16px Arial';
-    ctx.fillText('Game Engine Running!', canvas.width / 2, canvas.height / 2);
-    ctx.fillText(`Frame: ${this.frameCount}`, canvas.width / 2, canvas.height / 2 + 30);
+    ctx.fillText('Input System Active!', canvas.width / 2, canvas.height / 2 - 40);
+    ctx.fillText(`Frame: ${this.frameCount}`, canvas.width / 2, canvas.height / 2 - 10);
+    
+    // Display input statistics
+    ctx.fillText(`Jumps: ${this.jumpCount}`, canvas.width / 2, canvas.height / 2 + 20);
+    ctx.fillText(`Flips: ${this.flipCount}`, canvas.width / 2, canvas.height / 2 + 50);
+    ctx.fillText(`Last Action: ${this.lastAction}`, canvas.width / 2, canvas.height / 2 + 80);
+    
+    // Display current input state
+    const inputState = this.inputManager.getInputState();
+    const statusText = inputState.isPressed ? 
+      (inputState.isLongPress ? 'FLIPPING' : 'PRESSED') : 'READY';
+    ctx.fillText(`Status: ${statusText}`, canvas.width / 2, canvas.height / 2 + 110);
     
     ctx.font = '14px Arial';
-    ctx.fillText('Press Space to jump (coming soon)', canvas.width / 2, canvas.height / 2 + 60);
+    ctx.fillText('Tap/Click for jump • Hold for flip', canvas.width / 2, canvas.height / 2 + 140);
+    ctx.fillText('Space/W/↑ also work', canvas.width / 2, canvas.height / 2 + 160);
   }
 }
 
