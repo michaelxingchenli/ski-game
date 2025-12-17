@@ -1,6 +1,8 @@
 import { Player, PlayerState } from './Player';
 import { PhysicsEngine, PHYSICS_CONSTANTS, TerrainPoint } from '../engine/PhysicsEngine';
 import { Vector2 } from '../utils/Vector2';
+import { ObstacleSystem } from './ObstacleSystem';
+import { Obstacle } from '../terrain/TerrainGenerator';
 
 /**
  * Player controller that manages skiing mechanics and state transitions
@@ -8,6 +10,7 @@ import { Vector2 } from '../utils/Vector2';
 export class PlayerController {
   private player: Player;
   private physicsEngine: PhysicsEngine;
+  private obstacleSystem: ObstacleSystem | null = null;
   private currentTime: number = 0;
   
   // Jump mechanics
@@ -19,9 +22,10 @@ export class PlayerController {
   // Flip mechanics
   private flipRotationSpeed: number = 2 * Math.PI / 800; // radians per millisecond (full rotation in 800ms)
 
-  constructor(player: Player, physicsEngine: PhysicsEngine) {
+  constructor(player: Player, physicsEngine: PhysicsEngine, obstacleSystem?: ObstacleSystem) {
     this.player = player;
     this.physicsEngine = physicsEngine;
+    this.obstacleSystem = obstacleSystem || null;
   }
 
   /**
@@ -56,6 +60,11 @@ export class PlayerController {
     
     // Update collision bounds
     this.player.updateBounds();
+    
+    // Check for obstacle collisions after position update (only if not already crashed)
+    if (this.player.state !== PlayerState.CRASHED) {
+      this.checkObstacleCollisions();
+    }
     
     // Validate physics calculations
     this.player.velocity = this.physicsEngine.validateVector(this.player.velocity);
@@ -276,6 +285,42 @@ export class PlayerController {
   }
 
   /**
+   * Check for collisions with obstacles and handle crashes
+   */
+  private checkObstacleCollisions(): void {
+    if (!this.obstacleSystem) {
+      return;
+    }
+
+    const collision = this.obstacleSystem.checkCollisions(this.player.bounds);
+    if (collision) {
+      this.handleObstacleCollision(collision);
+    }
+  }
+
+  /**
+   * Handle collision with an obstacle
+   */
+  private handleObstacleCollision(obstacle: Obstacle): void {
+    // Immediately transition to crashed state
+    this.transitionToCrashed();
+    
+    // Add collision-specific physics effects
+    const collisionDirection = new Vector2(
+      this.player.position.x - obstacle.position.x,
+      this.player.position.y - obstacle.position.y
+    ).normalize();
+    
+    // Apply collision impulse
+    const collisionForce = 200;
+    this.player.velocity.x += collisionDirection.x * collisionForce;
+    this.player.velocity.y += Math.abs(collisionDirection.y) * collisionForce * 0.5; // Bounce up
+    
+    // Add some rotation for dramatic effect
+    this.player.rotation += Math.PI * 0.5; // 90 degree spin
+  }
+
+  /**
    * Handle successful flip completion
    */
   private onFlipSuccess(): void {
@@ -309,6 +354,20 @@ export class PlayerController {
    */
   public isGrounded(): boolean {
     return this.player.state === PlayerState.GROUNDED;
+  }
+
+  /**
+   * Set the obstacle system for collision detection
+   */
+  public setObstacleSystem(obstacleSystem: ObstacleSystem): void {
+    this.obstacleSystem = obstacleSystem;
+  }
+
+  /**
+   * Get the current obstacle system
+   */
+  public getObstacleSystem(): ObstacleSystem | null {
+    return this.obstacleSystem;
   }
 
   /**

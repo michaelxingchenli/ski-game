@@ -1,5 +1,6 @@
 import { Vector2 } from '../utils/Vector2';
 import { Rectangle } from '../utils/Rectangle';
+import { ObstacleSystem } from '../game/ObstacleSystem';
 
 /**
  * Represents a single terrain segment with height data and game objects
@@ -76,8 +77,9 @@ export class TerrainGenerator {
   private nextSegmentId: number = 0;
   private noiseOffset: number = 0;
   private currentHeight: number;
+  private obstacleSystem: ObstacleSystem;
 
-  constructor(config: Partial<TerrainConfig> = {}) {
+  constructor(config: Partial<TerrainConfig> = {}, obstacleSystem?: ObstacleSystem) {
     this.config = {
       segmentWidth: 200,
       pointsPerSegment: 20,
@@ -91,6 +93,9 @@ export class TerrainGenerator {
     };
     
     this.currentHeight = this.config.baseHeight;
+    this.obstacleSystem = obstacleSystem || new ObstacleSystem({
+      obstacleChance: this.config.obstacleChance
+    });
   }
 
   /**
@@ -177,36 +182,17 @@ export class TerrainGenerator {
   }
 
   /**
-   * Place obstacles on the terrain segment
+   * Place obstacles on the terrain segment using the obstacle system
    */
   private placeObstacles(segment: TerrainSegment): void {
-    if (Math.random() < this.config.obstacleChance) {
-      const numObstacles = Math.floor(Math.random() * 3) + 1; // 1-3 obstacles
-      
-      for (let i = 0; i < numObstacles; i++) {
-        const x = segment.startX + Math.random() * this.config.segmentWidth;
-        const y = this.getHeightAtX(segment, x);
-        
-        // Ensure obstacles don't overlap
-        const minDistance = 50;
-        const tooClose = segment.obstacles.some(obs => 
-          Math.abs(obs.position.x - x) < minDistance
-        );
-        
-        if (!tooClose) {
-          const obstacleType = Math.random() < 0.6 ? ObstacleType.TREE : ObstacleType.ROCK;
-          const obstacle: Obstacle = {
-            id: `obstacle_${segment.id}_${i}`,
-            position: new Vector2(x, y),
-            type: obstacleType,
-            bounds: this.getObstacleBounds(obstacleType, new Vector2(x, y)),
-            sprite: obstacleType
-          };
-          
-          segment.obstacles.push(obstacle);
-        }
-      }
-    }
+    const obstacles = this.obstacleSystem.createObstaclesForSegment(
+      segment.id,
+      segment.startX,
+      segment.endX,
+      (x: number) => this.getHeightAtX(segment, x)
+    );
+    
+    segment.obstacles = obstacles;
   }
 
   /**
@@ -330,6 +316,9 @@ export class TerrainGenerator {
     }
     
     segmentsToRemove.forEach(id => this.segments.delete(id));
+    
+    // Also cleanup obstacles in the obstacle system
+    this.obstacleSystem.cleanupObstacles(minX);
   }
 
   /**
@@ -351,5 +340,12 @@ export class TerrainGenerator {
    */
   public updateConfig(newConfig: Partial<TerrainConfig>): void {
     this.config = { ...this.config, ...newConfig };
+  }
+
+  /**
+   * Get the obstacle system for direct access to collision detection
+   */
+  public getObstacleSystem(): ObstacleSystem {
+    return this.obstacleSystem;
   }
 }

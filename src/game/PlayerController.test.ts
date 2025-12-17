@@ -2,6 +2,8 @@ import { PlayerController } from './PlayerController';
 import { Player, PlayerState } from './Player';
 import { PhysicsEngine, TerrainPoint } from '../engine/PhysicsEngine';
 import { Vector2 } from '../utils/Vector2';
+import { ObstacleSystem } from './ObstacleSystem';
+import { Rectangle } from '../utils/Rectangle';
 
 describe('PlayerController', () => {
   let player: Player;
@@ -220,6 +222,156 @@ describe('PlayerController', () => {
       
       player.state = PlayerState.AIRBORNE;
       expect(controller.isGrounded()).toBe(false);
+    });
+  });
+
+  describe('obstacle collision', () => {
+    let obstacleSystem: ObstacleSystem;
+
+    beforeEach(() => {
+      obstacleSystem = new ObstacleSystem({ collisionEnabled: true });
+      controller.setObstacleSystem(obstacleSystem);
+    });
+
+    it('should have obstacle system set correctly', () => {
+      expect(controller.getObstacleSystem()).toBe(obstacleSystem);
+    });
+
+    it('should call obstacle collision check during update', () => {
+      // Create a spy on the checkCollisions method
+      const checkCollisionsSpy = jest.spyOn(obstacleSystem, 'checkCollisions');
+      
+      player.state = PlayerState.GROUNDED;
+      controller.update(16);
+      
+      expect(checkCollisionsSpy).toHaveBeenCalledWith(player.bounds);
+      
+      checkCollisionsSpy.mockRestore();
+    });
+
+    it('should crash when colliding with obstacle', () => {
+      // Create a simple test by directly adding an obstacle to the system
+      const testObstacle = {
+        id: 'test_obstacle',
+        position: new Vector2(0, 100),
+        type: 'tree' as any,
+        bounds: new Rectangle(-10, 80, 20, 40), // Obstacle bounds
+        sprite: 'tree'
+      };
+      
+      // Manually add obstacle to the system's active obstacles
+      const activeObstacles = (obstacleSystem as any).activeObstacles;
+      activeObstacles.set('test_obstacle', testObstacle);
+      
+      // Position player to overlap with obstacle bounds
+      player.position.set(0, 100);
+      player.state = PlayerState.AIRBORNE; // Use airborne to avoid terrain adjustment
+      player.updateBounds();
+      
+
+      
+      // Verify bounds overlap before testing
+      expect(player.bounds.intersects(testObstacle.bounds)).toBe(true);
+      
+      // Test collision detection directly
+      const collision = obstacleSystem.checkCollisions(player.bounds);
+      expect(collision).toBe(testObstacle);
+      
+      // Mock the collision check to return the obstacle
+      const checkCollisionsSpy = jest.spyOn(obstacleSystem, 'checkCollisions').mockReturnValue(testObstacle);
+      
+      controller.update(16);
+      
+      expect(player.state).toBe(PlayerState.CRASHED);
+      
+      checkCollisionsSpy.mockRestore();
+    });
+
+    it('should not crash when collision detection is disabled', () => {
+      const disabledSystem = new ObstacleSystem({ 
+        collisionEnabled: false, 
+        obstacleChance: 1.0 
+      });
+      controller.setObstacleSystem(disabledSystem);
+      
+      const mockGetHeight = () => 100;
+      const obstacles = disabledSystem.createObstaclesForSegment('test', -50, 50, mockGetHeight);
+      
+      if (obstacles.length > 0) {
+        const obstacle = obstacles[0];
+        player.position.set(obstacle.position.x, obstacle.position.y);
+        player.state = PlayerState.GROUNDED;
+        player.updateBounds();
+        
+        controller.update(16);
+        
+        expect(player.state).toBe(PlayerState.GROUNDED);
+      } else {
+        // If no obstacles, just verify collision is disabled
+        expect(disabledSystem.getConfig().collisionEnabled).toBe(false);
+      }
+    });
+
+    it('should not check collisions when already crashed', () => {
+      player.state = PlayerState.CRASHED;
+      const initialVelocity = player.velocity.clone();
+      
+      // Create obstacle
+      const mockGetHeight = () => 100;
+      obstacleSystem.createObstaclesForSegment('test', -10, 10, mockGetHeight);
+      
+      player.position.set(0, 100);
+      player.updateBounds();
+      
+      controller.update(16);
+      
+      // Should remain crashed and not apply additional collision effects
+      expect(player.state).toBe(PlayerState.CRASHED);
+    });
+
+    it('should apply collision physics effects', () => {
+      // Create a test obstacle directly
+      const testObstacle = {
+        id: 'test_obstacle_2',
+        position: new Vector2(50, 100),
+        type: 'rock' as any,
+        bounds: new Rectangle(30, 75, 40, 25), // Rock bounds
+        sprite: 'rock'
+      };
+      
+      // Manually add obstacle to the system
+      const activeObstacles = (obstacleSystem as any).activeObstacles;
+      activeObstacles.set('test_obstacle_2', testObstacle);
+      
+      // Position player to collide with obstacle
+      player.position.set(50, 100);
+      player.velocity.set(100, 0);
+      player.state = PlayerState.AIRBORNE; // Use airborne to avoid terrain adjustment
+      player.updateBounds();
+      
+      const initialVelocity = player.velocity.clone();
+      
+      // Verify collision will occur
+      expect(player.bounds.intersects(testObstacle.bounds)).toBe(true);
+      
+      // Mock the collision check to return the obstacle
+      const checkCollisionsSpy = jest.spyOn(obstacleSystem, 'checkCollisions').mockReturnValue(testObstacle);
+      
+      controller.update(16);
+      
+      expect(player.state).toBe(PlayerState.CRASHED);
+      // Velocity should be modified by collision
+      expect(player.velocity.x).not.toBe(initialVelocity.x);
+      expect(player.velocity.y).not.toBe(initialVelocity.y);
+      
+      checkCollisionsSpy.mockRestore();
+    });
+
+    it('should set and get obstacle system correctly', () => {
+      const newObstacleSystem = new ObstacleSystem();
+      controller.setObstacleSystem(newObstacleSystem);
+      
+      expect(controller.getObstacleSystem()).toBe(newObstacleSystem);
     });
   });
 

@@ -80,7 +80,7 @@
   - **Property 7: Terrain Smoothness**
   - **Validates: Requirements 2.3**
 
-- [ ] 6. Implement obstacle system
+- [x] 6. Implement obstacle system
   - Create Obstacle entity types for trees and rocks with collision bounds
   - Add obstacle placement algorithm during terrain generation
   - Implement collision detection between player and obstacles
