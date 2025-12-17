@@ -96,7 +96,7 @@
   - **Property 9: Obstacle Placement Validity**
   - **Validates: Requirements 3.4, 3.5**
 
-- [ ] 7. Create collectible system
+- [x] 7. Create collectible system
   - Implement Collectible entity for coins with position and collection state
   - Add coin placement algorithm along terrain with strategic positioning
   - Create collection detection with player collision

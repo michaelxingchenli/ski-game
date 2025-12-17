@@ -1,6 +1,7 @@
 import { Vector2 } from '../utils/Vector2';
 import { Rectangle } from '../utils/Rectangle';
 import { ObstacleSystem } from '../game/ObstacleSystem';
+import { CollectibleSystem, Collectible } from '../game/CollectibleSystem';
 
 /**
  * Represents a single terrain segment with height data and game objects
@@ -43,16 +44,7 @@ export interface Obstacle {
   sprite: string;
 }
 
-/**
- * Collectible coin entity
- */
-export interface Collectible {
-  id: string;
-  position: Vector2;
-  collected: boolean;
-  value: number;
-  magnetRadius: number;
-}
+// Collectible interface is now imported from CollectibleSystem
 
 /**
  * Configuration for terrain generation
@@ -78,8 +70,9 @@ export class TerrainGenerator {
   private noiseOffset: number = 0;
   private currentHeight: number;
   private obstacleSystem: ObstacleSystem;
+  private collectibleSystem: CollectibleSystem;
 
-  constructor(config: Partial<TerrainConfig> = {}, obstacleSystem?: ObstacleSystem) {
+  constructor(config: Partial<TerrainConfig> = {}, obstacleSystem?: ObstacleSystem, collectibleSystem?: CollectibleSystem) {
     this.config = {
       segmentWidth: 200,
       pointsPerSegment: 20,
@@ -95,6 +88,9 @@ export class TerrainGenerator {
     this.currentHeight = this.config.baseHeight;
     this.obstacleSystem = obstacleSystem || new ObstacleSystem({
       obstacleChance: this.config.obstacleChance
+    });
+    this.collectibleSystem = collectibleSystem || new CollectibleSystem({
+      collectibleChance: this.config.collectibleChance
     });
   }
 
@@ -196,27 +192,17 @@ export class TerrainGenerator {
   }
 
   /**
-   * Place collectibles on the terrain segment
+   * Place collectibles on the terrain segment using the collectible system
    */
   private placeCollectibles(segment: TerrainSegment): void {
-    if (Math.random() < this.config.collectibleChance) {
-      const numCoins = Math.floor(Math.random() * 5) + 2; // 2-6 coins
-      
-      for (let i = 0; i < numCoins; i++) {
-        const x = segment.startX + Math.random() * this.config.segmentWidth;
-        const y = this.getHeightAtX(segment, x) - 30; // Place coins above ground
-        
-        const collectible: Collectible = {
-          id: `coin_${segment.id}_${i}`,
-          position: new Vector2(x, y),
-          collected: false,
-          value: 10,
-          magnetRadius: 25
-        };
-        
-        segment.collectibles.push(collectible);
-      }
-    }
+    const collectibles = this.collectibleSystem.createCollectiblesForSegment(
+      segment.id,
+      segment.startX,
+      segment.endX,
+      (x: number) => this.getHeightAtX(segment, x)
+    );
+    
+    segment.collectibles = collectibles;
   }
 
   /**
@@ -317,8 +303,9 @@ export class TerrainGenerator {
     
     segmentsToRemove.forEach(id => this.segments.delete(id));
     
-    // Also cleanup obstacles in the obstacle system
+    // Also cleanup obstacles and collectibles in their respective systems
     this.obstacleSystem.cleanupObstacles(minX);
+    this.collectibleSystem.cleanupCollectibles(minX);
   }
 
   /**
@@ -347,5 +334,12 @@ export class TerrainGenerator {
    */
   public getObstacleSystem(): ObstacleSystem {
     return this.obstacleSystem;
+  }
+
+  /**
+   * Get the collectible system for direct access to collection detection
+   */
+  public getCollectibleSystem(): CollectibleSystem {
+    return this.collectibleSystem;
   }
 }
