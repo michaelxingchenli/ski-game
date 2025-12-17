@@ -8,7 +8,7 @@
   - Set up Jest and fast-check testing frameworks
   - _Requirements: All requirements depend on core engine_
 
-- [ ]* 1.1 Write property test for jump input response
+- [ ]* 1.1 Write property test for w jump input response
   - **Property 1: Jump Input Response**
   - **Validates: Requirements 1.1**
 
@@ -42,7 +42,7 @@
   - **Property 17: Airborne Rotation Control**
   - **Validates: Requirements 7.4**
 
-- [ ] 4. Implement player controller and state management
+- [x] 4. Implement player controller and state management
   - Create Player entity with position, velocity, rotation, and state properties
   - Implement PlayerController with skiing state machine (grounded, airborne, flipping, crashed)
   - Add jump mechanics with variable height based on input timing
