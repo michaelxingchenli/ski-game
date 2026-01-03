@@ -1,4 +1,5 @@
 import { InputManager, InputCallbacks } from './InputManager';
+import { Renderer } from './Renderer';
 
 /**
  * Core game engine that manages the main game loop and coordinates all subsystems
@@ -7,6 +8,7 @@ export class GameEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   protected inputManager: InputManager;
+  protected renderer: Renderer;
   private isRunning: boolean = false;
   private lastTime: number = 0;
   private targetFPS: number = 60;
@@ -24,8 +26,9 @@ export class GameEngine {
     // Set up canvas properties
     this.setupCanvas();
     
-    // Initialize input manager
+    // Initialize input manager and renderer
     this.inputManager = new InputManager(canvas);
+    this.renderer = new Renderer(canvas);
     this.setupInputCallbacks();
   }
 
@@ -140,6 +143,7 @@ export class GameEngine {
    */
   public resize(): void {
     this.setupCanvas();
+    this.renderer.resize(this.canvas.width, this.canvas.height);
   }
 
   /**
@@ -182,5 +186,12 @@ export class GameEngine {
    */
   public getInputManager(): InputManager {
     return this.inputManager;
+  }
+
+  /**
+   * Get the renderer
+   */
+  public getRenderer(): Renderer {
+    return this.renderer;
   }
 }

@@ -4,6 +4,7 @@ import { PhysicsEngine, TerrainPoint } from '../engine/PhysicsEngine';
 import { Vector2 } from '../utils/Vector2';
 import { ObstacleSystem } from './ObstacleSystem';
 import { Rectangle } from '../utils/Rectangle';
+import * as fc from 'fast-check';
 
 describe('PlayerController', () => {
   let player: Player;
@@ -386,6 +387,128 @@ describe('PlayerController', () => {
       expect(player.position.x).toBe(0);
       expect(player.position.y).toBe(0);
       expect(player.state).toBe(PlayerState.GROUNDED);
+    });
+  });
+
+  describe('Property-Based Tests', () => {
+    /**
+     * **Feature: downhill-ski-game, Property 2: Flip Initiation**
+     * For any valid game state, long press input should initiate flip rotation when the player is airborne
+     * **Validates: Requirements 1.2**
+     */
+    it('should initiate flip when player is airborne (property test)', () => {
+      fc.assert(
+        fc.property(
+          // Generate arbitrary airborne player states
+          fc.record({
+            position: fc.record({
+              x: fc.float({ min: -1000, max: Math.fround(1000) }),
+              y: fc.float({ min: -500, max: Math.fround(500) })
+            }),
+            velocity: fc.record({
+              x: fc.float({ min: -500, max: Math.fround(500) }),
+              y: fc.float({ min: -200, max: Math.fround(200) })
+            }),
+            rotation: fc.float({ min: 0, max: Math.fround(2 * Math.PI) })
+          }),
+          (playerData) => {
+            // Setup: Create fresh player and controller for each test
+            const testPlayer = new Player(playerData.position.x, playerData.position.y);
+            const testPhysicsEngine = new PhysicsEngine();
+            const testController = new PlayerController(testPlayer, testPhysicsEngine);
+            
+            // Set player to airborne state with generated properties
+            testPlayer.state = PlayerState.AIRBORNE;
+            testPlayer.velocity.set(playerData.velocity.x, playerData.velocity.y);
+            testPlayer.rotation = playerData.rotation;
+            testPlayer.groundContact = false;
+            testPlayer.isFlipping = false;
+            
+            // Capture initial state
+            const initialRotation = testPlayer.rotation;
+            const initialVelocity = testPlayer.velocity.clone();
+            const initialPosition = testPlayer.position.clone();
+            
+            // Action: Handle flip start input
+            testController.handleFlipStart();
+            
+            // Assertions: Verify flip was initiated
+            expect(testPlayer.state).toBe(PlayerState.FLIPPING);
+            expect(testPlayer.isFlipping).toBe(true);
+            expect(testPlayer.flipProgress).toBe(0);
+            expect(testPlayer.flipStartRotation).toBe(initialRotation);
+            expect(testPlayer.flipTargetRotation).toBe(initialRotation + 2 * Math.PI);
+            
+            // Verify position and velocity are preserved during flip initiation
+            expect(testPlayer.position.x).toBeCloseTo(initialPosition.x, 5);
+            expect(testPlayer.position.y).toBeCloseTo(initialPosition.y, 5);
+            expect(testPlayer.velocity.x).toBeCloseTo(initialVelocity.x, 5);
+            expect(testPlayer.velocity.y).toBeCloseTo(initialVelocity.y, 5);
+          }
+        ),
+        { numRuns: 100 }
+      );
+    });
+
+    /**
+     * Property test to verify flip is NOT initiated when player is not airborne
+     */
+    it('should NOT initiate flip when player is not airborne (property test)', () => {
+      fc.assert(
+        fc.property(
+          // Generate non-airborne states
+          fc.oneof(
+            fc.constant(PlayerState.GROUNDED),
+            fc.constant(PlayerState.CRASHED),
+            fc.constant(PlayerState.FLIPPING)
+          ),
+          fc.record({
+            position: fc.record({
+              x: fc.float({ min: -1000, max: Math.fround(1000) }),
+              y: fc.float({ min: -500, max: Math.fround(500) })
+            }),
+            velocity: fc.record({
+              x: fc.float({ min: -500, max: Math.fround(500) }),
+              y: fc.float({ min: -200, max: Math.fround(200) })
+            }),
+            rotation: fc.float({ min: 0, max: Math.fround(2 * Math.PI) })
+          }),
+          (nonAirborneState, playerData) => {
+            // Setup: Create fresh player and controller for each test
+            const testPlayer = new Player(playerData.position.x, playerData.position.y);
+            const testPhysicsEngine = new PhysicsEngine();
+            const testController = new PlayerController(testPlayer, testPhysicsEngine);
+            
+            // Set player to non-airborne state
+            testPlayer.state = nonAirborneState;
+            testPlayer.velocity.set(playerData.velocity.x, playerData.velocity.y);
+            testPlayer.rotation = playerData.rotation;
+            
+            // For grounded state, set appropriate ground contact
+            if (nonAirborneState === PlayerState.GROUNDED) {
+              testPlayer.groundContact = true;
+            }
+            
+            // Capture initial state
+            const initialState = testPlayer.state;
+            const initialIsFlipping = testPlayer.isFlipping;
+            
+            // Action: Attempt to handle flip start input
+            testController.handleFlipStart();
+            
+            // Assertions: Verify flip was NOT initiated
+            expect(testPlayer.state).toBe(initialState);
+            expect(testPlayer.isFlipping).toBe(initialIsFlipping);
+            
+            // If not already flipping, should remain not flipping
+            if (nonAirborneState !== PlayerState.FLIPPING) {
+              expect(testPlayer.isFlipping).toBe(false);
+              expect(testPlayer.flipProgress).toBe(0);
+            }
+          }
+        ),
+        { numRuns: 100 }
+      );
     });
   });
 });

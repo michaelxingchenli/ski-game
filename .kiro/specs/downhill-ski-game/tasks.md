@@ -34,11 +34,11 @@
   - Handle mobile touch events and desktop keyboard/mouse events
   - _Requirements: 1.1, 1.2, 7.4_
 
-- [ ]* 3.1 Write property test for flip initiation
+- [x] 3.1 Write property test for flip initiation
   - **Property 2: Flip Initiation**
   - **Validates: Requirements 1.2**
 
-- [ ]* 3.2 Write property test for airborne rotation control
+- [ ] 3.2 Write property test for airborne rotation control
   - **Property 17: Airborne Rotation Control**
   - **Validates: Requirements 7.4**
 
@@ -128,7 +128,7 @@
   - **Property 13: Score Calculation Consistency**
   - **Validates: Requirements 5.4**
 
-- [ ] 9. Create rendering system
+- [x] 9. Create rendering system
   - Implement Renderer class for Canvas-based 2D graphics
   - Add camera system with smooth following and positioning
   - Create sprite rendering for player, obstacles, and collectibles
@@ -136,7 +136,7 @@
   - Add viewport culling for performance optimization
   - _Requirements: 8.1, 8.2, 8.3_
 
-- [ ] 10. Implement game state management
+- [x] 10. Implement game state management
   - Create GameStateManager for menu, playing, and game over states
   - Add state transition logic and UI for each game state
   - Implement game over screen with score breakdown and restart options

@@ -1,4 +1,7 @@
 // Terrain system exports
-export { TerrainGenerator, TerrainSegment, TerrainPoint, ObstacleType, Obstacle, Collectible, TerrainConfig } from './TerrainGenerator';
-export { TerrainStreamer, StreamingConfig } from './TerrainStreamer';
-export { TerrainMesh, TerrainTriangle } from './TerrainMesh';
+export { TerrainGenerator } from './TerrainGenerator';
+export type { TerrainSegment, TerrainPoint, ObstacleType, Obstacle, TerrainConfig } from './TerrainGenerator';
+export { TerrainStreamer } from './TerrainStreamer';
+export type { StreamingConfig } from './TerrainStreamer';
+export { TerrainMesh } from './TerrainMesh';
+export type { TerrainTriangle } from './TerrainMesh';

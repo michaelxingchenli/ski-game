@@ -1,5 +1,6 @@
 import { Vector2 } from '../utils/Vector2';
-import { TerrainSegment, TerrainPoint } from './TerrainGenerator';
+//import { TerrainSegment, TerrainPoint } from './TerrainGenerator';
+import { TerrainSegment } from './TerrainGenerator';
 
 /**
  * A triangle in the terrain mesh for collision detection
